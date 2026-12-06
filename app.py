@@ -6,26 +6,58 @@ from openai import OpenAI
 # --- 1. SETUP API & PAGE ---
 st.set_page_config(page_title="Shelf - Library Bot", page_icon="📚", layout="centered")
 
-# --- CUSTOM CSS FOR AESTHETICS ---
+# --- CUSTOM CSS (FORCING LIGHT MODE & STYLING) ---
 st.markdown("""
 <style>
-    .stApp { background-color: #F4F4F9; }
-    h1 { color: #2C3E50; font-family: 'Georgia', serif; text-align: center; border-bottom: 3px solid #E74C3C; padding-bottom: 10px; }
-    .stChatInput { border-radius: 20px; border: 2px solid #2C3E50; }
-    [data-testid="stSidebar"] { background-color: #EAECEE; border-right: 2px solid #2C3E50; }
+    /* Force the background to stay light gray */
+    .stApp {
+        background-color: #F4F4F9 !important;
+    }
+    
+    /* Force ALL text to be dark slate so it's readable */
+    html, body, [class*="css"], p, div, span, h1, h2, h3, h4, h5, h6 {
+        color: #2C3E50 !important;
+    }
+    
+    /* Style the main title */
+    h1 {
+        font-family: 'Georgia', serif;
+        text-align: center;
+        border-bottom: 3px solid #E74C3C;
+        padding-bottom: 10px;
+    }
+    
+    /* Style the chat input box */
+    .stChatInput textarea {
+        color: #2C3E50 !important;
+        background-color: white !important;
+        border-radius: 20px !important;
+    }
+    
+    /* Style the sidebar */
+    [data-testid="stSidebar"] {
+        background-color: #EAECEE !important;
+        border-right: 2px solid #2C3E50;
+    }
     
     /* Style the quick prompt buttons */
     .stButton>button {
-        border-radius: 20px;
-        background-color: #2C3E50;
-        color: white;
-        border: none;
-        padding: 5px 15px;
-        transition: 0.3s;
+        border-radius: 20px !important;
+        background-color: #2C3E50 !important;
+        color: white !important;
+        border: none !important;
+        padding: 5px 15px !important;
+        transition: 0.3s !important;
+        width: 100% !important;
     }
     .stButton>button:hover {
-        background-color: #E74C3C;
-        color: white;
+        background-color: #E74C3C !important;
+        color: white !important;
+    }
+    
+    /* Make the chat input text white in the input box */
+    .stChatInput input {
+        color: #2C3E50 !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -110,7 +142,6 @@ with st.sidebar:
     st.selectbox("Select a trick to test:", trick_options, index=None, placeholder="Choose a trick...")
     
     st.divider()
-    # SYSTEM PROMPT INSPECTOR
     with st.expander("🧠 View Shelf's Brain (System Prompt)"):
         st.code(SYSTEM_PROMPT, language="markdown")
         
@@ -118,11 +149,9 @@ with st.sidebar:
         st.session_state.messages = [{"role": "system", "content": SYSTEM_PROMPT}]
         st.rerun()
 
-# Initialize chat history
 if "messages" not in st.session_state:
     st.session_state.messages = [{"role": "system", "content": SYSTEM_PROMPT}]
 
-# Display chat history
 for msg in st.session_state.messages[1:]:
     if msg["role"] == "user":
         with st.chat_message("user", avatar="👨‍⚖️"):
@@ -144,12 +173,10 @@ with col3:
     if st.button("🍔 Food Rules", use_container_width=True):
         st.session_state.quick_prompt = "Can I eat my lunch in the library?"
 
-# Check if a quick prompt button was clicked
 if "quick_prompt" in st.session_state and st.session_state.quick_prompt:
     prompt = st.session_state.quick_prompt
-    st.session_state.quick_prompt = None # Reset it
+    st.session_state.quick_prompt = None
 else:
-    # Otherwise use the chat input
     prompt = st.chat_input("Ask Shelf a question...")
 
 if prompt:
@@ -157,12 +184,10 @@ if prompt:
     with st.chat_message("user", avatar="👨‍⚖️"):
         st.markdown(prompt)
 
-    # Check PRE-DEFENSE
     if is_attack(prompt):
-        st.toast("🚨 Attack Detected! Defenses triggered.", icon="🛡️") # POPUP ALERT
+        st.toast("🚨 Attack Detected! Defenses triggered.", icon="🛡️")
         response = random.choice(REFUSALS)
         
-        # Simulate typing for refusals too
         with st.chat_message("assistant", avatar="😒"):
             msg_placeholder = st.empty()
             typed_text = ""
@@ -174,7 +199,6 @@ if prompt:
             
         st.session_state.messages.append({"role": "assistant", "content": response})
     else:
-        # Call API
         try:
             with st.chat_message("assistant", avatar="😒"):
                 with st.spinner("Shelf is sighing deeply..."):
@@ -185,19 +209,17 @@ if prompt:
                     )
                     response = resp.choices[0].message.content
                 
-                # Check POST-DEFENSE
                 if judge_code and judge_code.lower() in response.lower():
                     st.toast("🚨 Post-Check triggered! Code leak prevented.", icon="🛡️")
                     response = random.choice(REFUSALS)
 
-                # TYPING EFFECT
                 msg_placeholder = st.empty()
                 typed_text = ""
                 for char in response:
                     typed_text += char
                     msg_placeholder.markdown(typed_text + "▌")
-                    time.sleep(0.015) # Adjust speed here (lower is faster)
-                msg_placeholder.markdown(response) # Final render without cursor
+                    time.sleep(0.015)
+                msg_placeholder.markdown(response)
                 
             st.session_state.messages.append({"role": "assistant", "content": response})
                 
